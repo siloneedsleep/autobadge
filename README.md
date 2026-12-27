@@ -3,7 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Voice Gateway](https://img.shields.io/badge/Discord%20Voice%20Gateway-v8%20%2F%20v9-5865F2?logo=discord&logoColor=white)](https://discord.com/developers/docs/topics/voice-connections)
 [![DAVE E2EE](https://img.shields.io/badge/DAVE%20E2EE-MLS%20Enabled-22C55E)](#architecture)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 Headless Python automation suite for Discord profile activity badges — **Game Time**, **Game Variety**, and **Go Live Streaming** — featuring full Discord Gateway, Voice/Stream RTC (v8/v9), DAVE E2EE, and automatic FFmpeg media streaming.
 
@@ -89,7 +89,7 @@ autobadge/
 ├── .github/workflows/
 │   └── scorecard.yml    # OpenSSF Scorecard security workflow
 ├── .gitignore           # Excludes session.json, __pycache__, and local secrets
-└── LICENSE              # MIT License
+└── LICENSE              # GNU GPL v3.0 License
 ```
 
 > **Security:** Local credentials are stored in `session.json`, which is ignored by `.gitignore`. Never share or commit your `session.json` or Discord tokens.
