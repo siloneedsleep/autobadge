@@ -232,7 +232,7 @@ class TerminalInterface:
         self.write_status(f"{self.COLOR_SUCCESS}✓{self.COLOR_RESET}", target, message, self.COLOR_SUCCESS)
 
     def dispatched(self, target: str, message: str) -> None:
-        self.write_status(f"{self.COLOR_MUTED}·{self.COLOR_RESET} {self.COLOR_SUCCESS}posted{self.COLOR_RESET}", target, message, self.COLOR_SUCCESS)
+        self.write_status(f"{self.COLOR_MUTED}·{self.COLOR_RESET} {self.COLOR_SUCCESS}đã gửi{self.COLOR_RESET}", target, message, self.COLOR_SUCCESS)
 
     def warning(self, target: str, message: str) -> None:
         self.write_status(f"{self.COLOR_NOTICE}!{self.COLOR_RESET}", target, message, self.COLOR_NOTICE)
@@ -266,8 +266,8 @@ class TerminalInterface:
         self.clear_viewport()
         width = self.get_terminal_size()
         border = self.create_border("═")
-        title = "DISCORD BADGE MAXIMIZER"
-        subtitle = "Playtime & Game Variety Telemetry Engine"
+        title = "AUTOBADGE — CÀY GAME DISCORD"
+        subtitle = "Công cụ cày Giờ Chơi & Đa Dạng Game"
         pad_t = " " * max(0, (width - len(title) - 2) // 2)
         pad_t_r = " " * max(0, width - len(title) - 2 - len(pad_t))
         pad_s = " " * max(0, (width - len(subtitle) - 2) // 2)
@@ -377,11 +377,11 @@ def request_analytics_credential(auth_token: str, super_properties_b64: str) -> 
         with urllib.request.urlopen(network_req, timeout=15) as net_resp:
             parsed = json.loads(net_resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"Authentication rejected by endpoint (HTTP {exc.code})") from exc
+        raise RuntimeError(f"Xác thực bị từ chối bởi Discord (HTTP {exc.code})") from exc
 
     credential = parsed.get("analytics_token")
     if not credential:
-        raise RuntimeError("Upstream response omitted analytics_token field.")
+        raise RuntimeError("Phản hồi từ Discord không có trường analytics_token.")
     return credential
 
 
@@ -617,15 +617,15 @@ class IngestionPipeline:
             http_status = self.fabricator.post_telemetry_batch(accumulated_events)
             if http_status == 204:
                 processed_successfully += len(partition)
-                self.terminal.dispatched(f"batch {batch_index}", f"{processed_successfully}/{total_records} titles accepted")
+                self.terminal.dispatched(f"lô {batch_index}", f"đã chấp nhận {processed_successfully}/{total_records} game")
             elif http_status in (401, 403):
                 self.terminal.failure(
-                    f"batch {batch_index}",
-                    f"[{http_status}] Authentication failed. Refresh token/cookie via Option 3."
+                    f"lô {batch_index}",
+                    f"[{http_status}] Xác thực thất bại. Hãy làm mới token/cookie ở Mục 3."
                 )
                 return processed_successfully
             else:
-                self.terminal.warning(f"batch {batch_index}", f"HTTP {http_status}")
+                self.terminal.warning(f"lô {batch_index}", f"HTTP {http_status}")
 
             time.sleep(NETWORK_COOLDOWN_SEC)
 
@@ -647,40 +647,40 @@ class ApplicationController:
         if not self.state.token:
             self._prompt_account_token()
         else:
-            self.terminal.success("auth", "User token loaded from state")
+            self.terminal.success("xác thực", "Đã tải token người dùng từ session.json")
 
         if not self.state.token:
-            self.terminal.failure("token", "Account token is required.")
+            self.terminal.failure("token", "Cần nhập token tài khoản Discord.")
             return
 
         if not self.state.cookie:
             self.terminal.display_header()
             self._prompt_clearance_cookie()
         else:
-            self.terminal.success("auth", "Clearance cookie loaded from state")
+            self.terminal.success("xác thực", "Đã tải cookie cf_clearance từ session.json")
 
         if not self.state.cookie:
-            self.terminal.failure("cookie", "cf_clearance cookie is required.")
+            self.terminal.failure("cookie", "Cần nhập cookie cf_clearance.")
             return
 
-        self.terminal.log("loading detectable games catalog...")
+        self.terminal.log("đang tải danh mục game Discord hỗ trợ...")
         self.catalog = load_game_catalog()
         if not self.catalog:
-            self.terminal.failure("catalog", "Unable to retrieve detectable games catalog.")
+            self.terminal.failure("danh mục", "Không thể tải danh mục game từ Discord.")
             return
-        self.terminal.success("catalog", f"{len(self.catalog)} verified titles loaded")
+        self.terminal.success("danh mục", f"Đã tải {len(self.catalog)} tựa game hợp lệ")
 
         if not self.state.fingerprint:
-            self.terminal.warning("fingerprint", "Executable fingerprint not set (optional for hours, recommended for variety).")
+            self.terminal.warning("dấu vân tay", "Chưa thiết lập executable fingerprint (không bắt buộc cho giờ chơi, nên có cho Đa Dạng Game).")
 
-        self.terminal.log("synchronizing analytics credentials...")
+        self.terminal.log("đang đồng bộ phiên analytics...")
         self._renew_session()
         try:
             synchronize_credentials(self.state, self.runtime_context.encoded_properties)
         except Exception as exc:
-            self.terminal.failure("auth", str(exc))
+            self.terminal.failure("xác thực", str(exc))
             return
-        self.terminal.success("auth", "Ingestion pipeline initialized")
+        self.terminal.success("xác thực", "Khởi tạo thành công")
 
         time.sleep(0.5)
         self.render_main_menu()
@@ -690,53 +690,53 @@ class ApplicationController:
         self.fabricator = TelemetryEventFabricator(self.state, self.runtime_context)
 
     def _prompt_account_token(self) -> None:
-        self.terminal.log("Paste your Discord account authorization token:")
+        self.terminal.log("Dán token tài khoản Discord của bạn:")
         val = input(f"  {self.terminal.COLOR_MUTED}token:{self.terminal.COLOR_RESET} ").strip()
         if val:
             self.state.token = val
             self.state.persist()
-            self.terminal.success("token", "Saved to local state")
+            self.terminal.success("token", "Đã lưu vào session.json")
 
     def _prompt_clearance_cookie(self) -> None:
-        self.terminal.log("Paste your cf_clearance cookie header value:")
+        self.terminal.log("Dán giá trị header cookie cf_clearance của bạn:")
         val = input(f"  {self.terminal.COLOR_MUTED}cookie:{self.terminal.COLOR_RESET} ").strip()
         if val:
             self.state.cookie = val
             self.state.persist()
-            self.terminal.success("cookie", "Saved to local state")
+            self.terminal.success("cookie", "Đã lưu vào session.json")
 
     def _reconfigure_credentials(self) -> None:
         T = self.terminal
-        T.log("Update cookie header? [y/n]")
+        T.log("Cập nhật lại cookie? [y/n]")
         ans = input(f"  {T.COLOR_MUTED}›{T.COLOR_RESET} ").strip().lower()
-        if ans in ("y", "yes"):
-            T.log("Paste fresh cookie header:")
+        if ans in ("y", "yes", "c", "co"):
+            T.log("Dán cookie mới:")
             new_ck = input(f"  {T.COLOR_MUTED}cookie:{T.COLOR_RESET} ").strip()
             if new_ck:
                 self.state.cookie = new_ck
-                T.success("cookie", "Updated")
+                T.success("cookie", "Đã cập nhật")
 
-        T.log("Refreshing analytics token from Discord...")
+        T.log("Đang làm mới analytics token từ Discord...")
         try:
             self.state.fetched_at = 0
             synchronize_credentials(self.state, self.runtime_context.encoded_properties)
         except Exception as exc:
-            T.failure("auth", str(exc))
+            T.failure("xác thực", str(exc))
             return
         self._renew_session()
         self.state.persist()
-        T.success("auth", "Credentials refreshed successfully")
+        T.success("xác thực", "Làm mới thông tin xác thực thành công")
         time.sleep(1)
 
     def _ensure_runtime_readiness(self) -> bool:
         if not self.state.cookie:
-            self.terminal.failure("cookie", "Missing cookie. Use Option 3 to configure.")
+            self.terminal.failure("cookie", "Thiếu cookie. Hãy cấu hình ở Mục 3.")
             return False
         if self.state.requires_refresh:
             try:
                 synchronize_credentials(self.state, self.runtime_context.encoded_properties)
             except Exception as exc:
-                self.terminal.failure("auth", str(exc))
+                self.terminal.failure("xác thực", str(exc))
                 return False
             self._renew_session()
         return bool(self.state.analytics_token)
@@ -746,32 +746,32 @@ class ApplicationController:
             return
         T = self.terminal
         print()
-        T.log(f"{len(self.catalog)} detectable games available.")
+        T.log(f"Có sẵn {len(self.catalog)} tựa game được Discord hỗ trợ.")
 
-        raw_count = input(f"  {T.COLOR_MUTED}Target games count [all]:{T.COLOR_RESET} ").strip()
+        raw_count = input(f"  {T.COLOR_MUTED}Số lượng game muốn cày [tất cả]:{T.COLOR_RESET} ").strip()
         try:
             target_count = int(raw_count) if raw_count else len(self.catalog)
         except ValueError:
-            T.failure("input", "Invalid game count specified.")
+            T.failure("nhập liệu", "Số lượng game không hợp lệ.")
             return
         target_count = min(target_count, len(self.catalog))
 
-        raw_hours = input(f"  {T.COLOR_MUTED}Hours per game [1]:{T.COLOR_RESET} ").strip()
+        raw_hours = input(f"  {T.COLOR_MUTED}Số giờ mỗi game [1]:{T.COLOR_RESET} ").strip()
         try:
             target_hours = float(raw_hours) if raw_hours else 1.0
         except ValueError:
-            T.failure("input", "Invalid hours specified.")
+            T.failure("nhập liệu", "Số giờ không hợp lệ.")
             return
 
         selected_titles = self._filter_title_selection(target_count)
         if not selected_titles:
-            T.failure("catalog", "No titles selected.")
+            T.failure("danh mục", "Không có game nào được chọn.")
             return
 
         duration_ms = int(target_hours * 3600 * 1000)
         total_aggregate = len(selected_titles) * target_hours
         print()
-        T.log(f"Submitting {T.COLOR_PRIMARY}{target_hours:g}h{T.COLOR_TEXT} across {T.COLOR_PRIMARY}{len(selected_titles)}{T.COLOR_TEXT} titles ({total_aggregate:,.0f}h total)")
+        T.log(f"Đang gửi {T.COLOR_PRIMARY}{target_hours:g} giờ{T.COLOR_TEXT} cho {T.COLOR_PRIMARY}{len(selected_titles)}{T.COLOR_TEXT} game (tổng {total_aggregate:,.0f} giờ)")
         T.separator()
 
         engine = IngestionPipeline(self.fabricator, self.terminal)
@@ -781,14 +781,14 @@ class ApplicationController:
         )
 
         print()
-        T.success("completed", f"{accepted}/{len(selected_titles)} titles processed ({accepted * target_hours:,.0f}h total)")
+        T.success("hoàn tất", f"Đã xử lý {accepted}/{len(selected_titles)} game (tổng {accepted * target_hours:,.0f} giờ)")
         self.state.total_games_claimed += accepted
         self.state.total_hours_claimed += accepted * target_hours
         self.state.persist()
 
-        T.log(f"{T.COLOR_MUTED}note: discord badge progression updates every 24-48h on analytics sync.{T.COLOR_RESET}")
+        T.log(f"{T.COLOR_MUTED}lưu ý: huy hiệu Discord thường cập nhật sau 24–48 giờ khi hệ thống đồng bộ.{T.COLOR_RESET}")
         T.separator()
-        input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Press enter to return to menu")
+        input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Nhấn Enter để quay lại menu")
 
     def _filter_title_selection(self, desired_amount: int) -> list[DetectableTitle]:
         existing_pool = {item.title_id for item in self.catalog}
@@ -812,52 +812,52 @@ class ApplicationController:
         T = self.terminal
         account_id = extract_account_snowflake(self.state.token)
         if not account_id:
-            T.failure("fingerprint", "Valid token required to derive user identity.")
+            T.failure("dấu vân tay", "Cần token hợp lệ để lấy ID tài khoản.")
             time.sleep(1)
             return
         if os.name != "nt":
-            T.failure("fingerprint", "Fingerprint generation requires Windows OS.")
+            T.failure("dấu vân tay", "Tính năng tạo fingerprint chỉ hỗ trợ hệ điều hành Windows.")
             time.sleep(1)
             return
 
-        T.log("Generate executable fingerprint bound to account and machine.")
-        T.log(f"Account Snowflake: {T.COLOR_PRIMARY}{account_id}{T.COLOR_RESET}")
-        T.log("Provide an executable (.exe) path or active game Process ID (PID):")
-        raw_input = input(f"  {T.COLOR_MUTED}path or PID:{T.COLOR_RESET} ").strip().strip('"')
+        T.log("Tạo executable fingerprint gắn với tài khoản và máy tính này.")
+        T.log(f"ID tài khoản: {T.COLOR_PRIMARY}{account_id}{T.COLOR_RESET}")
+        T.log("Nhập đường dẫn file .exe hoặc Process ID (PID) của game đang chạy:")
+        raw_input = input(f"  {T.COLOR_MUTED}đường dẫn hoặc PID:{T.COLOR_RESET} ").strip().strip('"')
         if not raw_input:
-            T.log("Operation cancelled.")
+            T.log("Đã hủy thao tác.")
             time.sleep(1)
             return
 
         target_pid = int(raw_input) if raw_input.isdigit() else 0
         target_path = "" if target_pid else raw_input
         if target_path and not Path(target_path).exists():
-            T.failure("fingerprint", f"File path does not exist: {target_path}")
+            T.failure("dấu vân tay", f"Không tìm thấy đường dẫn file: {target_path}")
             time.sleep(1.5)
             return
 
-        T.log("Generating signature via PowerShell PE analyzer...")
+        T.log("Đang tạo chữ ký bằng PowerShell PE analyzer...")
         try:
             signature = build_binary_signature(account_id, file_path=target_path, active_pid=target_pid)
         except Exception as exc:
-            T.failure("fingerprint", str(exc))
+            T.failure("dấu vân tay", str(exc))
             time.sleep(2)
             return
 
         self.state.fingerprint = signature
         self.state.persist()
-        T.success("fingerprint", f"Assigned ({len(signature)} chars) · saved to state")
+        T.success("dấu vân tay", f"Đã thiết lập ({len(signature)} ký tự) · đã lưu vào session.json")
         time.sleep(1.5)
 
     def inspect_profile(self) -> None:
         T = self.terminal
         if not self.state.token:
-            T.failure("auth", "No user token configured.")
+            T.failure("xác thực", "Chưa cấu hình token người dùng.")
             T.separator()
-            input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Press enter to continue")
+            input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Nhấn Enter để tiếp tục")
             return
 
-        T.log("Retrieving profile data from Discord...")
+        T.log("Đang tải thông tin hồ sơ từ Discord...")
         uid = extract_account_snowflake(self.state.token)
         encoded_props = self.runtime_context.encoded_properties if self.runtime_context else ""
         if not uid:
@@ -876,9 +876,9 @@ class ApplicationController:
                 pass
 
         if not uid:
-            T.failure("profile", "Unable to resolve account identity snowflake.")
+            T.failure("hồ sơ", "Không thể lấy ID tài khoản Discord.")
             T.separator()
-            input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Press enter to continue")
+            input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Nhấn Enter để tiếp tục")
             return
 
         target_url = f"{DISCORD_USERS_API}/{uid}/profile?with_mutual_guilds=false&with_mutual_friends_count=false"
@@ -897,38 +897,38 @@ class ApplicationController:
             user_obj = profile_payload.get("user", {})
             badges_list = profile_payload.get("badges", [])
             T.separator()
-            user_handle = user_obj.get("username", "Unknown")
+            user_handle = user_obj.get("username", "Không rõ")
             global_name = user_obj.get("global_name")
             display_name = f"{global_name} (@{user_handle})" if global_name else f"@{user_handle}"
-            T.success("account", f"{display_name} · ID: {uid}")
+            T.success("tài khoản", f"{display_name} · ID: {uid}")
 
             if badges_list:
-                T.log(f"Profile Badges ({len(badges_list)}):")
+                T.log(f"Huy hiệu trên hồ sơ ({len(badges_list)}):")
                 for badge in badges_list:
                     bid = badge.get("id", "badge")
                     desc = badge.get("description", "")
                     T.log(f"  {T.COLOR_PRIMARY}•{T.COLOR_RESET} {T.COLOR_TEXT}{bid}{T.COLOR_RESET}: {desc}")
             else:
-                T.log("No public badges equipped on profile.")
+                T.log("Hồ sơ chưa có huy hiệu công khai nào.")
         except Exception as exc:
-            T.failure("profile", f"Failed to retrieve profile: {exc}")
+            T.failure("hồ sơ", f"Không thể tải thông tin hồ sơ: {exc}")
 
         T.separator()
-        input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Press enter to continue")
+        input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} Nhấn Enter để tiếp tục")
 
     def render_main_menu(self) -> None:
         T = self.terminal
         while True:
             T.clear_viewport()
             T.display_header()
-            T.log(f"Detectable Titles: {T.COLOR_PRIMARY}{len(self.catalog)}{T.COLOR_TEXT}")
-            T.log(f"Cumulative Logged: {T.COLOR_PRIMARY}{self.state.total_games_claimed}{T.COLOR_TEXT} titles · {T.COLOR_PRIMARY}{self.state.total_hours_claimed:,.0f}h{T.COLOR_TEXT} playtime")
+            T.log(f"Số game hỗ trợ: {T.COLOR_PRIMARY}{len(self.catalog)}{T.COLOR_TEXT}")
+            T.log(f"Đã ghi nhận: {T.COLOR_PRIMARY}{self.state.total_games_claimed}{T.COLOR_TEXT} game · {T.COLOR_PRIMARY}{self.state.total_hours_claimed:,.0f} giờ{T.COLOR_TEXT} chơi")
             T.separator()
-            T.log(f"{T.COLOR_PRIMARY}1{T.COLOR_RESET} · Claim Games (Game Time & Game Variety)")
-            T.log(f"{T.COLOR_PRIMARY}2{T.COLOR_RESET} · Inspect Discord Profile & Badges")
-            T.log(f"{T.COLOR_PRIMARY}3{T.COLOR_RESET} · Refresh Credentials & Cookie")
-            T.log(f"{T.COLOR_PRIMARY}4{T.COLOR_RESET} · Configure Executable Fingerprint")
-            T.log(f"{T.COLOR_PRIMARY}5{T.COLOR_RESET} · Exit")
+            T.log(f"{T.COLOR_PRIMARY}1{T.COLOR_RESET} · Cày Game (Giờ Chơi & Đa Dạng Game)")
+            T.log(f"{T.COLOR_PRIMARY}2{T.COLOR_RESET} · Xem Hồ Sơ & Huy Hiệu Discord")
+            T.log(f"{T.COLOR_PRIMARY}3{T.COLOR_RESET} · Làm Mới Token & Cookie")
+            T.log(f"{T.COLOR_PRIMARY}4{T.COLOR_RESET} · Cấu Hình Executable Fingerprint")
+            T.log(f"{T.COLOR_PRIMARY}5{T.COLOR_RESET} · Thoát")
             T.separator()
 
             selection = input(f"  {T.COLOR_PRIMARY}›{T.COLOR_RESET} ").strip()
@@ -944,7 +944,7 @@ class ApplicationController:
             elif selection in ("5", "q", "exit", ""):
                 break
             else:
-                T.warning("input", "Invalid selection.")
+                T.warning("nhập liệu", "Lựa chọn không hợp lệ.")
                 time.sleep(0.5)
 
 
@@ -953,7 +953,7 @@ def execute_entrypoint() -> None:
         ApplicationController().start()
     except KeyboardInterrupt:
         print()
-        TerminalInterface().warning("exit", "Execution halted by user.")
+        TerminalInterface().warning("thoát", "Đã dừng chương trình theo yêu cầu.")
 
 
 if __name__ == "__main__":

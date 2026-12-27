@@ -204,8 +204,8 @@ class Console:
         self.clear()
         width = self.get_terminal_size()
         border = self.create_border("═")
-        title = "DISCORD STREAM MAXIMIZER"
-        subtitle = "Gateway + Voice + Video Streamer + Go Live Streaming Engine"
+        title = "AUTOBADGE — CÀY STREAM DISCORD"
+        subtitle = "Gateway + Voice + Video Streamer + Go Live Tự Động"
         pad_t = " " * max(0, (width - len(title) - 2) // 2)
         pad_t_r = " " * max(0, width - len(title) - 2 - len(pad_t))
         pad_s = " " * max(0, (width - len(subtitle) - 2) // 2)
@@ -598,13 +598,13 @@ class MediaStreamPump:
 
     def start(self) -> bool:
         if not os.path.exists(self.video_path):
-            self.console.warn("stream", f"video file not found at {self.video_path}, falling back to silence")
+            self.console.warn("stream", f"không tìm thấy file video tại {self.video_path}, chuyển sang phát âm thanh im lặng")
             return False
         if not HAS_CRYPTO:
-            self.console.err("crypto", "cryptography package is missing — live video streaming will NOT work! Run: pip install -r requirements.txt")
+            self.console.err("crypto", "thiếu thư viện cryptography — không thể phát video! Chạy: pip install -r requirements.txt")
             return False
         if not self.conn.secret_key or not self.conn.udp_sock:
-            self.console.warn("stream", "encryption key or udp socket missing, falling back to silence")
+            self.console.warn("stream", "thiếu khóa mã hóa hoặc UDP socket, chuyển sang phát âm thanh im lặng")
             return False
         try:
             if sys.platform == "win32":
@@ -652,10 +652,10 @@ class MediaStreamPump:
             self.a_thread = threading.Thread(target=self._pump_audio, daemon=True)
             self.v_thread.start()
             self.a_thread.start()
-            self.console.ok("stream", f"transmitting real video and audio from {os.path.basename(self.video_path)} (loop enabled)")
+            self.console.ok("stream", f"đang phát video và âm thanh thực từ {os.path.basename(self.video_path)} (đã bật lặp)")
             return True
         except Exception as exc:
-            self.console.err("stream", f"failed to start ffmpeg pump: {exc}")
+            self.console.err("stream", f"không thể khởi chạy ffmpeg: {exc}")
             self.stop()
             return False
 
@@ -1025,12 +1025,12 @@ class VoiceConnection:
                     continue
                 break
         if last_exc is not None or not self.ws:
-            C.err(self.label, f"ws connect failed: {last_exc}")
+            C.err(self.label, f"kết nối WebSocket thất bại: {last_exc}")
             return False
 
         msg = self._recv_op(8, timeout=10)
         if not msg:
-            C.err(self.label, "no Hello from voice server")
+            C.err(self.label, "không nhận được Hello từ voice server")
             return False
         self.heartbeat_interval = msg.get("d", {}).get("heartbeat_interval", 13750) / 1000.0
 
@@ -1054,7 +1054,7 @@ class VoiceConnection:
 
         msg = self._recv_op(2, timeout=10)
         if not msg:
-            C.err(self.label, "no Ready from voice server")
+            C.err(self.label, "không nhận được Ready từ voice server")
             return False
 
         d = msg.get("d", {})
@@ -1085,7 +1085,7 @@ class VoiceConnection:
             self.encryption_mode = modes[0]
 
         if not self._udp_discovery():
-            C.warn(self.label, "UDP discovery failed, using fallback IP")
+            C.warn(self.label, "dò UDP thất bại, dùng IP dự phòng")
             self.external_ip = "127.0.0.1"
             self.external_port = random.randint(10000, 60000)
 
@@ -1138,7 +1138,7 @@ class VoiceConnection:
             a_codec = d.get("audio_codec", "opus")
             v_codec = d.get("video_codec", "none")
             self.dave_protocol_version = d.get("dave_protocol_version", 0)
-            C.ok(self.label, f"media route ready (audio={a_codec}, video={v_codec}, mode={self.encryption_mode})")
+            C.ok(self.label, f"tuyến media đã sẵn sàng (audio={a_codec}, video={v_codec}, mode={self.encryption_mode})")
             if HAS_DAVE:
                 self._init_dave()
 
@@ -1163,7 +1163,7 @@ class VoiceConnection:
                 C = self.console
                 code = msg.get("code")
                 reason = msg.get("reason")
-                C.err(self.label, f"voice server closed: {code} ({reason})")
+                C.err(self.label, f"voice server đã đóng kết nối: {code} ({reason})")
                 return None
             if msg.get("op") == target_op:
                 return msg
@@ -1330,7 +1330,7 @@ class VoiceConnection:
                     elif op == "close":
                         code = msg.get("code")
                         reason = msg.get("reason")
-                        self.console.warn(self.label, f"voice server closed: {code} ({reason})")
+                        self.console.warn(self.label, f"voice server đã đóng kết nối: {code} ({reason})")
                         self.running = False
                         self.closed = True
                         break
@@ -1494,25 +1494,25 @@ def validate_stream_target(
 
     cid = extract_channel_id(channel_id)
     if not cid.isdigit():
-        C.err("channel", f"invalid channel ID format: '{channel_id}' (must be numeric digits or discord channel link)")
+        C.err("kênh", f"định dạng ID kênh không hợp lệ: '{channel_id}' (phải là dãy số hoặc link kênh Discord)")
         return False, "", "invalid channel id format"
 
     status, user_data = _discord_api_get("https://discord.com/api/v9/users/@me", token, super_props)
     if status == 401:
-        C.err("auth", "authentication failed: your discord token is invalid or has expired (HTTP 401).")
-        C.info(f"{C.GREY}please update your token using Option 4 or 5 in the menu.{C.RESET}")
+        C.err("xác thực", "xác thực thất bại: token Discord không hợp lệ hoặc đã hết hạn (HTTP 401).")
+        C.info(f"{C.GREY}hãy cập nhật lại token bằng Mục 4 hoặc 5 trong menu.{C.RESET}")
         return False, "", "unauthorized"
     if status != 200:
-        C.err("auth", f"could not reach discord API (HTTP {status}: {user_data.get('message', 'network error')})")
+        C.err("xác thực", f"không thể kết nối Discord API (HTTP {status}: {user_data.get('message', 'lỗi mạng')})")
         return False, "", "api error"
 
     ch_status, ch_data = _discord_api_get(f"https://discord.com/api/v9/channels/{cid}", token, super_props)
     if ch_status in (403, 404):
-        C.err("channel", f"channel not found ({cid})")
-        C.err("channel", "either this channel does not exist or your account lacks access to view it.")
+        C.err("kênh", f"không tìm thấy kênh ({cid})")
+        C.err("kênh", "kênh này không tồn tại hoặc tài khoản của bạn không có quyền xem.")
         return False, "", "channel not found"
     elif ch_status != 200:
-        C.err("channel", f"channel lookup failed (HTTP {ch_status}: {ch_data.get('message', 'unknown error')})")
+        C.err("kênh", f"tra cứu kênh thất bại (HTTP {ch_status}: {ch_data.get('message', 'lỗi không xác định')})")
         return False, "", "channel lookup error"
 
     ch_name = ch_data.get("name", "channel")
@@ -1520,25 +1520,25 @@ def validate_stream_target(
     ch_type = ch_data.get("type")
 
     if not resolved_guild_id:
-        C.err("channel", f"channel '{ch_name}' is not in a server (DM / Group DM channels not supported).")
+        C.err("kênh", f"kênh '{ch_name}' không thuộc server nào (không hỗ trợ DM / nhóm DM).")
         return False, "", "dm channel"
 
     if guild_id and str(guild_id) != resolved_guild_id:
-        C.err("channel", f"channel mismatch: channel '{ch_name}' belongs to server {resolved_guild_id}, NOT {guild_id}.")
+        C.err("kênh", f"sai server: kênh '{ch_name}' thuộc server {resolved_guild_id}, KHÔNG phải {guild_id}.")
         return False, "", "channel guild mismatch"
 
     channel_type_names = {
-        0: "Text Channel",
-        2: "Voice Channel",
-        4: "Category",
-        5: "Announcement Channel",
-        13: "Stage Channel",
-        15: "Forum Channel",
+        0: "Kênh văn bản",
+        2: "Kênh thoại",
+        4: "Danh mục",
+        5: "Kênh thông báo",
+        13: "Kênh sân khấu",
+        15: "Kênh diễn đàn",
     }
     if ch_type not in (2, 13):
-        type_name = channel_type_names.get(ch_type, f"Type {ch_type}")
-        C.err("channel", f"invalid channel type: '{ch_name}' is a {type_name}, NOT a Voice Channel.")
-        C.info(f"{C.GREY}hint: right-click a voice channel (speaker icon) in Discord -> Copy Channel ID.{C.RESET}")
+        type_name = channel_type_names.get(ch_type, f"Loại {ch_type}")
+        C.err("kênh", f"sai loại kênh: '{ch_name}' là {type_name}, KHÔNG phải Kênh thoại.")
+        C.info(f"{C.GREY}gợi ý: chuột phải vào kênh thoại (biểu tượng loa) trong Discord -> Sao chép ID kênh.{C.RESET}")
         return False, "", "not a voice channel"
 
     g_status, g_data = _discord_api_get(f"https://discord.com/api/v9/guilds/{resolved_guild_id}", token, super_props)
@@ -1549,8 +1549,8 @@ def validate_stream_target(
             guild_found = next((g for g in ug_list if str(g.get("id")) == resolved_guild_id), None)
 
         if not guild_found:
-            C.err("server", f"server not found ({resolved_guild_id})")
-            C.err("server", "either this server does not exist or your account is not a member of it.")
+            C.err("server", f"không tìm thấy server ({resolved_guild_id})")
+            C.err("server", "server không tồn tại hoặc tài khoản của bạn chưa tham gia server này.")
             return False, "", "server not found"
         guild_name = guild_found.get("name", "Server")
     elif g_status != 200:
@@ -1558,10 +1558,10 @@ def validate_stream_target(
     else:
         guild_name = g_data.get("name", "Server")
 
-    C.ok("server", f"server verified: {C.WHITE}{guild_name}{C.RESET} ({resolved_guild_id})")
+    C.ok("server", f"đã xác minh server: {C.WHITE}{guild_name}{C.RESET} ({resolved_guild_id})")
 
-    type_name = "Stage Channel" if ch_type == 13 else "Voice Channel"
-    C.ok("channel", f"voice channel verified: {C.WHITE}#{ch_name}{C.RESET} ({type_name})")
+    type_name = "Kênh sân khấu" if ch_type == 13 else "Kênh thoại"
+    C.ok("kênh", f"đã xác minh kênh thoại: {C.WHITE}#{ch_name}{C.RESET} ({type_name})")
 
     raw_perms = ch_data.get("permissions")
     if raw_perms is not None:
@@ -1573,22 +1573,22 @@ def validate_stream_target(
             can_stream = is_admin or bool(perms & PERMISSION_STREAM)
 
             if not can_view:
-                C.err("perms", f"missing permission: your account cannot view channel '#{ch_name}' (VIEW_CHANNEL missing).")
+                C.err("quyền", f"thiếu quyền: tài khoản không thể xem kênh '#{ch_name}' (thiếu VIEW_CHANNEL).")
                 return False, "", "cannot view channel"
             if not can_connect:
-                C.err("perms", f"missing permission: your account cannot connect to channel '#{ch_name}' (CONNECT missing).")
+                C.err("quyền", f"thiếu quyền: tài khoản không thể kết nối vào kênh '#{ch_name}' (thiếu CONNECT).")
                 return False, "", "cannot connect"
             if not can_stream:
-                C.err("perms", f"missing permission: your account cannot Go Live in channel '#{ch_name}' (STREAM / Video missing).")
-                C.info(f"{C.GREY}hint: a server administrator must grant your role 'Video / Go Live' permission.{C.RESET}")
+                C.err("quyền", f"thiếu quyền: tài khoản không thể Go Live trong kênh '#{ch_name}' (thiếu STREAM / Video).")
+                C.info(f"{C.GREY}gợi ý: quản trị viên server cần cấp quyền 'Video / Go Live' cho vai trò của bạn.{C.RESET}")
                 return False, "", "cannot stream"
 
-            C.ok("perms", f"permissions verified: {C.GREEN}View Channel ✓ · Connect ✓ · Go Live (Stream) ✓{C.RESET}")
+            C.ok("quyền", f"đã xác minh quyền: {C.GREEN}Xem kênh ✓ · Kết nối ✓ · Go Live (Stream) ✓{C.RESET}")
             return True, resolved_guild_id, ch_name
         except Exception:
             pass
 
-    C.ok("perms", "voice channel permissions check completed")
+    C.ok("quyền", "đã hoàn tất kiểm tra quyền kênh thoại")
     return True, resolved_guild_id, ch_name
 
 
@@ -1629,7 +1629,7 @@ class ViewerEngine:
             }))
             if not self._is_watching:
                 self._is_watching = True
-                self.console.ok("viewer", f"alt account ({self.username or 'alt'}) watching stream via Opcode 20 STREAM_WATCH")
+                self.console.ok("người xem", f"acc phụ ({self.username or 'alt'}) đang xem stream qua Opcode 20 STREAM_WATCH")
         except Exception:
             pass
 
@@ -1686,7 +1686,7 @@ class ViewerEngine:
                             u = d.get("user") or {}
                             self.user_id = str(u.get("id", ""))
                             self.username = u.get("username", "alt")
-                            C.ok("viewer", f"alt account connected ({self.username})")
+                            C.ok("người xem", f"acc phụ đã kết nối ({self.username})")
                             self.ws.send(json.dumps({
                                 "op": 4,
                                 "d": {
@@ -1697,7 +1697,7 @@ class ViewerEngine:
                                     "self_video": False,
                                 },
                             }))
-                            C.ok("viewer", f"alt account joined voice channel #{self.channel_id}")
+                            C.ok("người xem", f"acc phụ đã vào kênh thoại #{self.channel_id}")
                             if self.stream_key:
                                 time.sleep(1.0)
                                 self.watch(self.stream_key)
@@ -1819,20 +1819,20 @@ class GatewayStreamEngine:
     def start_stream(self, guild_id: str = "", channel_id: str = "") -> None:
         C = self.console
         C.rule()
-        C.info(f"{C.MAGENTA}Headless Gateway Live Streamer{C.WHITE}")
+        C.info(f"{C.MAGENTA}Trình Phát Live Stream Chạy Nền (Headless){C.WHITE}")
         C.rule()
-        C.info("connecting to discord gateway (wss://gateway.discord.gg)...")
+        C.info("đang kết nối Discord Gateway (wss://gateway.discord.gg)...")
 
         self.ws = MiniWebSocket(GATEWAY_URL, path="/?v=9&encoding=json")
         try:
             self.ws.connect()
         except Exception as exc:
-            C.err("gateway", f"connection failed: {exc}")
+            C.err("gateway", f"kết nối thất bại: {exc}")
             C.rule()
-            input(f"  {C.ORANGE}›{C.RESET} press enter to return to menu")
+            input(f"  {C.ORANGE}›{C.RESET} nhấn Enter để quay lại menu")
             return
 
-        C.ok("gateway", "connected")
+        C.ok("gateway", "đã kết nối")
         self.running = True
         self.start_time = time.time()
         self.counted_stream_seconds = 0.0
@@ -1853,7 +1853,7 @@ class GatewayStreamEngine:
 
         if not self.running:
             C.rule()
-            input(f"  {C.ORANGE}›{C.RESET} press enter to return to menu")
+            input(f"  {C.ORANGE}›{C.RESET} nhấn Enter để quay lại menu")
             return
 
         if self.detected_channel_id:
@@ -1864,20 +1864,20 @@ class GatewayStreamEngine:
             if not target_guild_id and api_gid:
                 target_guild_id = api_gid
             self.channel_name = ch_name
-            C.ok("voice", f"voice channel connection detected: {C.WHITE}#{ch_name}{C.RESET} ({target_channel_id})")
-            C.info(f"{C.GREY}starting streaming there and next procedures...{C.RESET}")
+            C.ok("voice", f"phát hiện bạn đang ở trong kênh thoại: {C.WHITE}#{ch_name}{C.RESET} ({target_channel_id})")
+            C.info(f"{C.GREY}đang bắt đầu phát stream tại kênh này...{C.RESET}")
         else:
-            C.info("no active voice channel detected on discord client.")
+            C.info("không phát hiện kênh thoại nào đang kết nối trên Discord.")
             target_guild_id = ""
             target_channel_id = ""
             while True:
                 default_cid = self.state.last_channel_id
-                prompt_str = f"  {C.GREY}voice channel id (or link)" + (f" [default: {default_cid}]:{C.RESET} " if default_cid else f":{C.RESET} ")
+                prompt_str = f"  {C.GREY}ID kênh thoại (hoặc link)" + (f" [mặc định: {default_cid}]:{C.RESET} " if default_cid else f":{C.RESET} ")
                 raw_in = input(prompt_str).strip()
                 if not raw_in and default_cid:
                     raw_in = default_cid
                 if not raw_in:
-                    C.err("input", "voice channel id is required")
+                    C.err("nhập liệu", "cần nhập ID kênh thoại")
                     self._cleanup(self.guild_id)
                     return
                 if raw_in.lower() in ("q", "quit", "exit"):
@@ -1900,7 +1900,7 @@ class GatewayStreamEngine:
                     self.state.save()
                     break
 
-                retry = input(f"  {C.ORANGE}›{C.RESET} try entering channel ID again? (y/n, default: y): ").strip().lower()
+                retry = input(f"  {C.ORANGE}›{C.RESET} thử nhập lại ID kênh? (y/n, mặc định: y): ").strip().lower()
                 if retry in ("n", "no", "q", "exit"):
                     self._cleanup(self.guild_id)
                     return
@@ -1917,11 +1917,11 @@ class GatewayStreamEngine:
                             self.channel_members.add(u)
 
         if self.state.has_viewer_token:
-            C.info("viewer", "launching automated alt viewer account...")
+            C.info("người xem", "đang khởi chạy acc phụ tự động xem stream...")
             self.viewer_engine = ViewerEngine(self.state.viewer_token, C)
             self.viewer_engine.start(self.guild_id, self.channel_id)
         else:
-            C.info("viewer", f"{C.GREY}no alt viewer token set · run Option 3 in main menu to automate stream viewing{C.RESET}")
+            C.info("người xem", f"{C.GREY}chưa cài token acc phụ · chọn Mục 3 ở menu chính để tự động xem stream{C.RESET}")
 
         try:
             self.ws.send(json.dumps({
@@ -1934,9 +1934,9 @@ class GatewayStreamEngine:
                     "self_video": False,
                 },
             }))
-            C.ok("voice", f"joining voice channel {C.ORANGE}#{self.channel_name}{C.RESET} ({self.channel_id})")
+            C.ok("voice", f"đang vào kênh thoại {C.ORANGE}#{self.channel_name}{C.RESET} ({self.channel_id})")
         except Exception as exc:
-            C.err("voice", f"failed to join voice channel: {exc}")
+            C.err("voice", f"vào kênh thoại thất bại: {exc}")
             self._cleanup(self.guild_id)
             return
 
@@ -1953,7 +1953,7 @@ class GatewayStreamEngine:
         self._status_thread.start()
 
         print()
-        C.info(f"{C.GREY}press enter at any time to stop streaming...{C.RESET}")
+        C.info(f"{C.GREY}nhấn Enter bất cứ lúc nào để dừng phát stream...{C.RESET}")
         C.rule()
         try:
             import msvcrt
@@ -2012,7 +2012,7 @@ class GatewayStreamEngine:
                     "self_video": False,
                 },
             }))
-            self.console.ok("voice", f"re-joining voice channel {self.console.ORANGE}#{self.channel_name}{self.console.RESET} ({self.channel_id})")
+            self.console.ok("voice", f"đang vào lại kênh thoại {self.console.ORANGE}#{self.channel_name}{self.console.RESET} ({self.channel_id})")
         except Exception:
             pass
 
@@ -2033,22 +2033,22 @@ class GatewayStreamEngine:
             if self.stream_connected:
                 disconnected_ticks = 0
                 if viewers > 0:
-                    lbl = f"{viewers} viewer" if viewers == 1 else f"{viewers} viewers"
-                    status = f"{self.console.MAGENTA}🔴 LIVE ({lbl}){self.console.RESET}"
-                    self.console.live("stream", f"{status} · {timer_str} ({counted_hours:.2f}h) counted")
+                    lbl = f"{viewers} người xem"
+                    status = f"{self.console.MAGENTA}🔴 ĐANG LIVE ({lbl}){self.console.RESET}"
+                    self.console.live("stream", f"{status} · đã tính {timer_str} ({counted_hours:.2f} giờ)")
                 else:
-                    status = f"{self.console.YELLOW}⚠️ LIVE (0 VIEWERS: PAUSED){self.console.RESET}"
-                    self.console.live("stream", f"{status} · {timer_str} ({counted_hours:.2f}h) counted {self.console.GREY}(accumulation paused - waiting for viewer){self.console.RESET}")
+                    status = f"{self.console.YELLOW}⚠️ ĐANG LIVE (0 NGƯỜI XEM: TẠM DỪNG){self.console.RESET}"
+                    self.console.live("stream", f"{status} · đã tính {timer_str} ({counted_hours:.2f} giờ) {self.console.GREY}(tạm dừng tính giờ - đang chờ người xem){self.console.RESET}")
             elif self.voice_connected:
                 disconnected_ticks = 0
-                status = f"{self.console.CYAN}⏳ starting stream{self.console.RESET}"
-                self.console.live("stream", f"{status} · {timer_str} ({counted_hours:.2f}h) counted")
+                status = f"{self.console.CYAN}⏳ đang khởi động stream{self.console.RESET}"
+                self.console.live("stream", f"{status} · đã tính {timer_str} ({counted_hours:.2f} giờ)")
             else:
                 disconnected_ticks += 1
-                status = f"{self.console.YELLOW}⏳ reconnecting{self.console.RESET}"
-                self.console.live("stream", f"{status} · {timer_str} ({counted_hours:.2f}h) counted")
+                status = f"{self.console.YELLOW}⏳ đang kết nối lại{self.console.RESET}"
+                self.console.live("stream", f"{status} · đã tính {timer_str} ({counted_hours:.2f} giờ)")
                 if disconnected_ticks >= 2 and not self._user_left_vc:
-                    self.console.warn("watchdog", "voice/stream connection stalled — triggering auto-recovery...")
+                    self.console.warn("watchdog", "kết nối voice/stream bị treo — đang tự động khôi phục...")
                     self._force_rejoin_voice()
                     disconnected_ticks = 0
 
@@ -2099,7 +2099,7 @@ class GatewayStreamEngine:
         backoff = 3
         while self.running:
             attempts += 1
-            C.warn("gateway", f"reconnecting to gateway in {backoff}s (attempt {attempts})...")
+            C.warn("gateway", f"đang kết nối lại gateway sau {backoff}s (lần thử {attempts})...")
             for _ in range(backoff * 10):
                 if not self.running:
                     return False
@@ -2116,8 +2116,8 @@ class GatewayStreamEngine:
                         code = m.get("code")
                         reason = m.get("reason", "")
                         if code == 4004:
-                            C.err("auth", "fatal gateway authentication failure (code 4004: invalid token)")
-                            C.err("auth", "please use Option 4 or 5 in the menu to update your token.")
+                            C.err("xác thực", "lỗi xác thực gateway nghiêm trọng (mã 4004: token không hợp lệ)")
+                            C.err("xác thực", "hãy dùng Mục 4 hoặc 5 trong menu để cập nhật lại token.")
                             self.running = False
                             return False
                     if m and m.get("op") == 10:
@@ -2126,7 +2126,7 @@ class GatewayStreamEngine:
                     time.sleep(0.1)
 
                 if not hello_msg:
-                    C.warn("gateway", "did not receive hello from gateway, retrying...")
+                    C.warn("gateway", "không nhận được Hello từ gateway, đang thử lại...")
                     self.ws.close()
                     self.ws = None
                     backoff = min(15, backoff + 2)
@@ -2139,7 +2139,7 @@ class GatewayStreamEngine:
 
                 resumed = False
                 if can_resume and self.gateway_session_id and self.sequence is not None:
-                    C.info("attempting to resume gateway session (op 6)...")
+                    C.info("đang thử khôi phục phiên gateway (op 6)...")
                     try:
                         self.ws.send(json.dumps({
                             "op": 6,
@@ -2156,18 +2156,18 @@ class GatewayStreamEngine:
                                 if res_msg.get("op") == "close":
                                     code = res_msg.get("code")
                                     if code == 4004:
-                                        C.err("auth", "fatal gateway authentication failure (code 4004: invalid token)")
-                                        C.err("auth", "please use Option 4 or 5 in the menu to update your token.")
+                                        C.err("xác thực", "lỗi xác thực gateway nghiêm trọng (mã 4004: token không hợp lệ)")
+                                        C.err("xác thực", "hãy dùng Mục 4 hoặc 5 trong menu để cập nhật lại token.")
                                         self.running = False
                                         return False
                                 op_res = res_msg.get("op")
                                 t_res = res_msg.get("t")
                                 if op_res == 0 and t_res == "RESUMED":
-                                    C.ok("gateway", "session resumed successfully")
+                                    C.ok("gateway", "khôi phục phiên thành công")
                                     resumed = True
                                     break
                                 elif op_res == 9:
-                                    C.warn("gateway", "resume failed (invalid session), falling back to identify")
+                                    C.warn("gateway", "khôi phục phiên thất bại (phiên hết hạn), chuyển sang Identify")
                                     time.sleep(1.0)
                                     break
                                 elif op_res == 0 and t_res == "READY":
@@ -2179,7 +2179,7 @@ class GatewayStreamEngine:
                         resumed = False
 
                 if not resumed:
-                    C.info("sending identify (op 2)...")
+                    C.info("đang gửi Identify (op 2)...")
                     self.ws.send(json.dumps({
                         "op": 2,
                         "d": {
@@ -2201,8 +2201,8 @@ class GatewayStreamEngine:
                             if test_msg.get("op") == "close":
                                 code = test_msg.get("code")
                                 if code == 4004:
-                                    C.err("auth", "fatal gateway authentication failure (code 4004: invalid token)")
-                                    C.err("auth", "please use Option 4 or 5 in the menu to update your token.")
+                                    C.err("xác thực", "lỗi xác thực gateway nghiêm trọng (mã 4004: token không hợp lệ)")
+                                    C.err("xác thực", "hãy dùng Mục 4 hoặc 5 trong menu để cập nhật lại token.")
                                     self.running = False
                                     return False
                             elif test_msg.get("op") == 0 and test_msg.get("t") == "READY":
@@ -2212,7 +2212,7 @@ class GatewayStreamEngine:
                         time.sleep(0.1)
 
                 if not resumed:
-                    C.warn("gateway", "gateway connected but READY not received, retrying...")
+                    C.warn("gateway", "đã kết nối gateway nhưng không nhận được READY, đang thử lại...")
                     if self.ws:
                         self.ws.close()
                         self.ws = None
@@ -2222,11 +2222,11 @@ class GatewayStreamEngine:
                 if self.channel_id:
                     self._force_rejoin_voice()
 
-                C.ok("gateway", "gateway reconnected successfully")
+                C.ok("gateway", "kết nối lại gateway thành công")
                 return True
 
             except Exception as exc:
-                C.warn("gateway", f"reconnect attempt {attempts} failed: {exc}")
+                C.warn("gateway", f"kết nối lại lần {attempts} thất bại: {exc}")
                 if self.ws:
                     self.ws.close()
                     self.ws = None
@@ -2253,7 +2253,7 @@ class GatewayStreamEngine:
                             self.ws.send(json.dumps({"op": 1, "d": self.sequence}))
                             last_hb = now
                         except Exception as exc:
-                            self.console.warn("gateway", f"heartbeat failed ({exc})")
+                            self.console.warn("gateway", f"gửi heartbeat thất bại ({exc})")
                             if not self._reconnect():
                                 break
                             last_hb = time.time()
@@ -2266,14 +2266,14 @@ class GatewayStreamEngine:
                 if isinstance(msg, dict) and msg.get("op") == "close":
                     code = msg.get("code")
                     reason = msg.get("reason", "")
-                    self.console.warn("gateway", f"gateway closed connection (code {code}: {reason})")
+                    self.console.warn("gateway", f"gateway đã đóng kết nối (mã {code}: {reason})")
                     if code == 4004:
-                        self.console.err("auth", "fatal: gateway authentication failed (code 4004: invalid token)")
-                        self.console.err("auth", "please use Option 4 or 5 in the menu to update your token.")
+                        self.console.err("xác thực", "lỗi nghiêm trọng: xác thực gateway thất bại (mã 4004: token không hợp lệ)")
+                        self.console.err("xác thực", "hãy dùng Mục 4 hoặc 5 trong menu để cập nhật lại token.")
                         self.running = False
                         break
                     elif code in (4010, 4011, 4012, 4013, 4014):
-                        self.console.err("gateway", f"fatal gateway error (code {code}: {reason}) — stopping.")
+                        self.console.err("gateway", f"lỗi gateway nghiêm trọng (mã {code}: {reason}) — đang dừng.")
                         self.running = False
                         break
 
@@ -2320,21 +2320,21 @@ class GatewayStreamEngine:
 
                 elif op == 0:
                     if t == "RESUMED":
-                        self.console.ok("gateway", "gateway session resumed successfully")
+                        self.console.ok("gateway", "khôi phục phiên gateway thành công")
                         if self.channel_id:
                             self._force_rejoin_voice()
                     else:
                         self._handle_dispatch(t, d)
 
                 elif op == 7:
-                    self.console.warn("gateway", "discord requested gateway reconnect (op 7)")
+                    self.console.warn("gateway", "Discord yêu cầu kết nối lại gateway (op 7)")
                     if not self._reconnect(can_resume=True):
                         break
                     last_hb = time.time()
 
                 elif op == 9:
                     resumable = bool(d)
-                    self.console.warn("gateway", f"session invalidated (op 9, resumable={resumable})")
+                    self.console.warn("gateway", f"phiên bị vô hiệu hóa (op 9, resumable={resumable})")
                     if not self._reconnect(can_resume=resumable):
                         break
                     last_hb = time.time()
@@ -2342,7 +2342,7 @@ class GatewayStreamEngine:
             except Exception as exc:
                 if not self.running:
                     break
-                self.console.warn("gateway", f"connection dropped: {exc}")
+                self.console.warn("gateway", f"mất kết nối: {exc}")
                 if not self._reconnect():
                     break
                 last_hb = time.time()
@@ -2355,7 +2355,7 @@ class GatewayStreamEngine:
             user_data = d.get("user", {})
             username = user_data.get("username", "?")
             self.user_id = str(user_data.get("id", self.user_id))
-            C.ok("auth", f"gateway authenticated ({username})")
+            C.ok("xác thực", f"đã xác thực gateway ({username})")
 
         elif event_type == "READY_SUPPLEMENTAL":
             guilds = d.get("guilds", [])
@@ -2398,8 +2398,8 @@ class GatewayStreamEngine:
                         if self._rejoining_voice:
                             return
                         if not self.voice_conn or self.voice_conn.ws is None or self.voice_conn.ws.closed:
-                            C.warn("voice", "user manually disconnected from voice channel in Discord app")
-                            C.info("gracefully stopping stream engine and saving accumulated stream hours...")
+                            C.warn("voice", "bạn đã tự rời khỏi kênh thoại trên ứng dụng Discord")
+                            C.info("đang dừng stream và lưu lại số giờ đã tích lũy...")
                             self._user_left_vc = True
                             self.voice_connected = False
                             self.stream_connected = False
@@ -2408,27 +2408,27 @@ class GatewayStreamEngine:
 
                     elif self.channel_id and str(vs_channel_id) != str(self.channel_id):
                         if not self.voice_conn or self.voice_conn.ws is None or self.voice_conn.ws.closed:
-                            C.warn("voice", f"user moved to another voice channel ({vs_channel_id}) in Discord app")
-                            C.info("stopping stream on old channel and saving accumulated stream hours...")
+                            C.warn("voice", f"bạn đã chuyển sang kênh thoại khác ({vs_channel_id}) trên Discord")
+                            C.info("đang dừng stream ở kênh cũ và lưu số giờ đã tích lũy...")
                             self._user_left_vc = True
                             self.voice_connected = False
                             self.stream_connected = False
                             self.running = False
                             return
 
-                C.ok("voice", f"voice state updated (session: {self.voice_session_id[:8]}...)")
+                C.ok("voice", f"đã cập nhật trạng thái thoại (phiên: {self.voice_session_id[:8]}...)")
             else:
                 if self.channel_id:
                     if vs_channel_id and str(vs_channel_id) == str(self.channel_id):
                         was_zero = (self.get_viewer_count() == 0)
                         self.channel_members.add(vs_user_id)
                         if was_zero and self.stream_connected:
-                            C.ok("viewer", f"viewer joined voice channel ({len(self.channel_members)} member(s) present) — stream hour accumulation RESUMED!")
+                            C.ok("người xem", f"có người xem vào kênh thoại ({len(self.channel_members)} người) — TIẾP TỤC tính giờ stream!")
                     else:
                         if vs_user_id in self.channel_members:
                             self.channel_members.discard(vs_user_id)
                             if self.get_viewer_count() == 0 and self.stream_connected:
-                                C.warn("viewer", "⚠️  all viewers left voice channel (0 present) — stream hour accumulation PAUSED!")
+                                C.warn("người xem", "⚠️  tất cả người xem đã rời kênh thoại (0 người) — TẠM DỪNG tính giờ stream!")
 
         elif event_type == "VOICE_SERVER_UPDATE":
             self._rejoining_voice = False
@@ -2437,11 +2437,11 @@ class GatewayStreamEngine:
             v_guild = d.get("guild_id", self.guild_id)
 
             if not endpoint or not token:
-                C.err("voice", "empty voice server endpoint/token")
+                C.err("voice", "endpoint/token voice server bị trống")
                 return
 
             if self.voice_connected:
-                C.warn("voice", "voice server update received, re-establishing voice connection...")
+                C.warn("voice", "nhận được cập nhật voice server, đang thiết lập lại kết nối thoại...")
                 if self.voice_conn:
                     self.voice_conn.close()
                 self.voice_connected = False
@@ -2463,16 +2463,16 @@ class GatewayStreamEngine:
                 channel_id=self.channel_id,
             )
 
-            C.info("performing voice WebSocket handshake...")
+            C.info("đang bắt tay WebSocket kênh thoại...")
             if self.voice_conn.connect():
                 self.voice_conn.start_heartbeat()
                 self.voice_conn.send_speaking(False)
                 self.voice_conn.start_silence_pump()
                 self.voice_connected = True
-                C.ok("voice", f"{C.GREEN}voice connection established (ssrc={self.voice_conn.ssrc}){C.RESET}")
+                C.ok("voice", f"{C.GREEN}đã thiết lập kết nối thoại (ssrc={self.voice_conn.ssrc}){C.RESET}")
 
                 time.sleep(0.5)
-                C.info("requesting Go Live stream (op 18 Stream Create)...")
+                C.info("đang yêu cầu tạo Go Live (op 18 Stream Create)...")
                 try:
                     self.ws.send(json.dumps({
                         "op": 18,
@@ -2484,9 +2484,9 @@ class GatewayStreamEngine:
                         },
                     }))
                 except Exception as exc:
-                    C.warn("stream", f"stream create send error: {exc}")
+                    C.warn("stream", f"lỗi gửi yêu cầu tạo stream: {exc}")
             else:
-                C.err("voice", "voice WebSocket handshake FAILED, requesting fresh voice session in 2s...")
+                C.err("voice", "bắt tay WebSocket thoại THẤT BẠI, thử tạo lại phiên sau 2s...")
                 def _retry_voice():
                     time.sleep(2.0)
                     if self.running and not self.voice_connected:
@@ -2496,7 +2496,7 @@ class GatewayStreamEngine:
         elif event_type == "STREAM_CREATE":
             self.stream_key = d.get("stream_key", "")
             self.rtc_server_id = d.get("rtc_server_id", "")
-            C.ok("stream", f"Go Live created! stream_key: {C.CYAN}{self.stream_key}{C.RESET}")
+            C.ok("stream", f"đã tạo Go Live! stream_key: {C.CYAN}{self.stream_key}{C.RESET}")
             self.stream_connected = True
             self.stream_ever_active = True
             self._stream_recreate_attempts = 0
@@ -2514,7 +2514,7 @@ class GatewayStreamEngine:
                             "paused": False,
                         },
                     }))
-                    C.ok("stream", "stream marked unpaused (Opcode 22 STREAM_SET_PAUSED: paused=false)")
+                    C.ok("stream", "đã bỏ tạm dừng stream (Opcode 22 STREAM_SET_PAUSED: paused=false)")
                 except Exception:
                     pass
 
@@ -2523,27 +2523,27 @@ class GatewayStreamEngine:
 
             print()
             C.rule()
-            C.live("stream", f"{C.MAGENTA}● BROADCASTING LIVE{C.RESET}, discord shows your account as {C.MAGENTA}LIVE{C.RESET}")
+            C.live("stream", f"{C.MAGENTA}● ĐANG PHÁT TRỰC TIẾP{C.RESET}, Discord đang hiển thị tài khoản bạn {C.MAGENTA}LIVE{C.RESET}")
             C.rule()
-            print(f"  {C.YELLOW}⚠️  CRITICAL REQUIREMENTS FOR STREAM TIME TO ACCUMULATE:{C.RESET}")
-            print(f"  {C.ORANGE}1.{C.RESET} {C.WHITE}An alt account (or friend) {C.YELLOW}MUST be in the voice channel{C.RESET}{C.WHITE} sitting or watching.{C.RESET}")
-            print(f"     {C.GREY}› Discord will NOT count streaming hours if you stream alone in an empty channel!{C.RESET}")
-            print(f"  {C.ORANGE}2.{C.RESET} {C.WHITE}Ensure {C.YELLOW}'Use data to personalize my Discord experience'{C.RESET}{C.WHITE} is turned {C.GREEN}ON{C.RESET}{C.WHITE}.{C.RESET}")
-            print(f"     {C.GREY}› Check in Discord: User Settings (⚙) → Data & Privacy → Personalization.{C.RESET}")
+            print(f"  {C.YELLOW}⚠️  ĐIỀU KIỆN BẮT BUỘC ĐỂ TÍNH GIỜ STREAM:{C.RESET}")
+            print(f"  {C.ORANGE}1.{C.RESET} {C.WHITE}Phải có acc phụ (hoặc bạn bè) {C.YELLOW}ở trong kênh thoại{C.RESET}{C.WHITE} ngồi cùng hoặc xem stream.{C.RESET}")
+            print(f"     {C.GREY}› Discord sẽ KHÔNG tính giờ nếu bạn stream một mình trong phòng trống!{C.RESET}")
+            print(f"  {C.ORANGE}2.{C.RESET} {C.WHITE}Đảm bảo mục {C.YELLOW}'Sử dụng dữ liệu để cá nhân hóa trải nghiệm Discord'{C.RESET}{C.WHITE} đang {C.GREEN}BẬT{C.RESET}{C.WHITE}.{C.RESET}")
+            print(f"     {C.GREY}› Kiểm tra trong Discord: Cài đặt (⚙) → Dữ liệu & Quyền riêng tư → Cá nhân hóa.{C.RESET}")
             C.rule()
             if not HAS_CRYPTO:
-                C.err("crypto", "cryptography package is missing — live video streaming will NOT work! Run: pip install -r requirements.txt")
+                C.err("crypto", "thiếu thư viện cryptography — không thể phát video! Chạy: pip install -r requirements.txt")
             elif self.voice_conn and self.voice_conn.secret_key:
-                C.ok("audio", "encrypted voice and video stream pump active")
+                C.ok("audio", "luồng thoại và video mã hóa đã kích hoạt")
 
             viewers = self.get_viewer_count()
             if viewers == 0:
-                C.warn("viewer", "⚠️  NO VIEWERS DETECTED (0 in VC) - stream hour accumulation is PAUSED!")
-                C.warn("viewer", "› Discord requires at least 1 other user in VC or watching stream to count hours.")
-                C.info("viewer", f"{C.GREY}› Have an alt or friend join channel #{self.channel_name} or configure Option 3 (Alt Viewer).{C.RESET}")
+                C.warn("người xem", "⚠️  KHÔNG CÓ NGƯỜI XEM (0 trong kênh thoại) - TẠM DỪNG tính giờ stream!")
+                C.warn("người xem", "› Discord yêu cầu ít nhất 1 người khác trong kênh thoại hoặc đang xem stream để tính giờ.")
+                C.info("người xem", f"{C.GREY}› Cho acc phụ hoặc bạn bè vào kênh #{self.channel_name}, hoặc cấu hình Mục 3 (Acc phụ tự xem).{C.RESET}")
             else:
-                lbl = f"{viewers} viewer" if viewers == 1 else f"{viewers} viewers"
-                C.ok("viewer", f"✓ {lbl} detected in voice channel - stream hour accumulation is ACTIVE")
+                lbl = f"{viewers} người xem"
+                C.ok("người xem", f"✓ Phát hiện {lbl} trong kênh thoại - ĐANG TÍNH GIỜ stream")
 
         elif event_type == "STREAM_UPDATE":
             viewer_ids = d.get("viewer_ids")
@@ -2557,7 +2557,7 @@ class GatewayStreamEngine:
             if endpoint and token:
                 self.stream_token = token
                 self.stream_endpoint = endpoint
-                C.ok("stream", f"stream media route: {endpoint}")
+                C.ok("stream", f"tuyến media stream: {endpoint}")
                 if self.stream_conn:
                     self.stream_conn.close()
                     self.stream_conn = None
@@ -2608,7 +2608,7 @@ class GatewayStreamEngine:
                             self.stream_conn.send_speaking(True)
                         except Exception:
                             pass
-                        C.ok("stream_rtc", f"stream media connection active (ssrc={self.stream_conn.ssrc})")
+                        C.ok("stream_rtc", f"kết nối media stream đã hoạt động (ssrc={self.stream_conn.ssrc})")
                         video_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "video.mp4")
                         if not os.path.exists(video_file):
                             video_file = os.path.join("assets", "video.mp4")
@@ -2618,12 +2618,12 @@ class GatewayStreamEngine:
                             video_file = os.path.join("assets", "hero_arena.mp4")
                         if os.path.exists(video_file):
                             if not self.stream_conn.start_media_stream(video_file):
-                                C.warn("stream_rtc", "falling back to silent audio pump")
+                                C.warn("stream_rtc", "chuyển sang phát âm thanh im lặng")
                                 self.stream_conn.start_silence_pump()
                         else:
                             self.stream_conn.start_silence_pump()
                     else:
-                        C.warn("stream_rtc", "stream media connection handshake failed")
+                        C.warn("stream_rtc", "bắt tay kết nối media stream thất bại")
                 threading.Thread(target=_connect_stream, daemon=True).start()
 
         elif event_type == "STREAM_DELETE":
@@ -2639,7 +2639,7 @@ class GatewayStreamEngine:
 
             if self._stream_recreate_attempts < 3:
                 self._stream_recreate_attempts += 1
-                C.warn("stream", f"stream stopped by server, re-requesting Go Live in 2s (attempt {self._stream_recreate_attempts}/3)...")
+                C.warn("stream", f"server đã dừng stream, đang tạo lại Go Live sau 2s (lần {self._stream_recreate_attempts}/3)...")
                 def _recreate():
                     time.sleep(2.0)
                     if self.running and self.ws and not self.ws.closed and self.voice_connected and not self._user_left_vc:
@@ -2657,13 +2657,13 @@ class GatewayStreamEngine:
                             pass
                 threading.Thread(target=_recreate, daemon=True).start()
             else:
-                C.err("stream", "stream stopped repeatedly by server — stopping session to prevent rate limits.")
+                C.err("stream", "server dừng stream liên tục — đã dừng phiên để tránh bị giới hạn (rate limit).")
                 self.running = False
 
         elif event_type == "VOICE_CONNECTION_STATUS":
             status = d.get("state", "")
             if status:
-                C.info(f"voice connection status: {status}")
+                C.info(f"trạng thái kết nối thoại: {status}")
 
     def _cleanup(self, guild_id: str = "") -> None:
         C = self.console
@@ -2713,33 +2713,33 @@ class GatewayStreamEngine:
                 self.state.total_stream_sessions += 1
                 self.state.save()
                 print()
-                C.ok("stream", f"ended · {format_timer(self.counted_stream_seconds)} ({counted_hours:.2f}h) counted streaming hours ({format_timer(elapsed_wall)} total wall time)")
-                C.info(f"{C.GREY}note: badge progression typically syncs within 24-48 hours.{C.RESET}")
+                C.ok("stream", f"đã kết thúc · tích lũy {format_timer(self.counted_stream_seconds)} ({counted_hours:.2f} giờ) giờ stream (tổng thời gian chạy {format_timer(elapsed_wall)})")
+                C.info(f"{C.GREY}lưu ý: tiến độ huy hiệu thường đồng bộ trong vòng 24–48 giờ.{C.RESET}")
             else:
                 print()
                 if self.stream_ever_active and self.counted_stream_seconds < 10:
-                    C.warn("stream", f"ended · {format_timer(0)} (0.00h) counted (0 viewers were present — stream hours were paused)")
-                    C.info(f"{C.GREY}hint: have an alt or friend sit in the voice channel next time so hours count.{C.RESET}")
+                    C.warn("stream", f"đã kết thúc · tích lũy {format_timer(0)} (0.00 giờ) (không có người xem — đã tạm dừng tính giờ)")
+                    C.info(f"{C.GREY}gợi ý: lần sau hãy cho acc phụ hoặc bạn bè ngồi trong kênh thoại để được tính giờ.{C.RESET}")
                 else:
-                    C.info("stream session ended.")
+                    C.info("phiên stream đã kết thúc.")
         else:
             print()
-            C.info("stream session ended.")
+            C.info("phiên stream đã kết thúc.")
 
         C.rule()
-        input(f"  {C.ORANGE}›{C.RESET} press enter to return to menu")
+        input(f"  {C.ORANGE}›{C.RESET} nhấn Enter để quay lại menu")
 
 
 
 def inspect_profile(state: State, session: Session, console: Console) -> None:
     C = console
     if not state.has_token:
-        C.err("auth", "no token saved")
+        C.err("xác thực", "chưa lưu token")
         C.rule()
-        input(f"  {C.ORANGE}›{C.RESET} press enter to continue")
+        input(f"  {C.ORANGE}›{C.RESET} nhấn Enter để tiếp tục")
         return
 
-    C.info("fetching profile data from discord...")
+    C.info("đang tải thông tin hồ sơ từ Discord...")
     uid = _user_id_from_token(state.token)
     if not uid:
         try:
@@ -2757,9 +2757,9 @@ def inspect_profile(state: State, session: Session, console: Console) -> None:
             pass
 
     if not uid:
-        C.err("profile", "unable to resolve user id from token")
+        C.err("hồ sơ", "không thể lấy ID người dùng từ token")
         C.rule()
-        input(f"  {C.ORANGE}›{C.RESET} press enter to continue")
+        input(f"  {C.ORANGE}›{C.RESET} nhấn Enter để tiếp tục")
         return
 
     url = f"{USERS_URL}/{uid}/profile?with_mutual_guilds=false&with_mutual_friends_count=false"
@@ -2778,24 +2778,24 @@ def inspect_profile(state: State, session: Session, console: Console) -> None:
         user = data.get("user", {})
         badges = data.get("badges", [])
         C.rule()
-        username = user.get("username", "Unknown")
+        username = user.get("username", "Không rõ")
         global_name = user.get("global_name")
         display = f"{global_name} (@{username})" if global_name else f"@{username}"
-        C.ok("account", f"{display} · ID: {uid}")
+        C.ok("tài khoản", f"{display} · ID: {uid}")
 
         if badges:
-            C.info(f"badges ({len(badges)}):")
+            C.info(f"huy hiệu ({len(badges)}):")
             for b in badges:
                 bid = b.get("id", "badge")
                 desc = b.get("description", "")
                 C.info(f"  {C.CYAN}•{C.WHITE} {C.ORANGE}{bid}{C.WHITE}: {desc}")
         else:
-            C.info("no public badges equipped on profile")
+            C.info("hồ sơ chưa có huy hiệu công khai nào")
     except Exception as exc:
-        C.err("profile", f"failed to load: {exc}")
+        C.err("hồ sơ", f"tải thông tin thất bại: {exc}")
 
     C.rule()
-    input(f"  {C.ORANGE}›{C.RESET} press enter to continue")
+    input(f"  {C.ORANGE}›{C.RESET} nhấn Enter để tiếp tục")
 
 
 
@@ -2813,32 +2813,32 @@ class StreamMaximizerApp:
         if not self.state.has_token:
             self._prompt_token()
         else:
-            C.ok("auth", "token loaded from state")
+            C.ok("xác thực", "đã tải token từ session.json")
         if not self.state.has_token:
-            C.err("token", "required to run")
+            C.err("token", "cần nhập token để chạy")
             return
 
         if not self.state.has_cookie:
             self._prompt_cookie()
         else:
-            C.ok("auth", "cf_clearance cookie loaded")
+            C.ok("xác thực", "đã tải cookie cf_clearance")
         if not self.state.has_cookie:
-            C.err("cookie", "required to run")
+            C.err("cookie", "cần nhập cookie để chạy")
             return
 
-        C.info("validating session...")
+        C.info("đang xác thực phiên...")
         self._new_session()
         try:
             ensure_token(self.state, self.session.super_props)
-            C.ok("auth", "ready · analytics token cached")
+            C.ok("xác thực", "sẵn sàng · đã lưu analytics token")
         except Exception as exc:
-            C.err("auth", str(exc))
+            C.err("xác thực", str(exc))
             return
 
         if HAS_CRYPTO:
-            C.ok("crypto", "cryptography library verified (live streaming engine ready)")
+            C.ok("crypto", "đã xác minh thư viện cryptography (trình phát stream sẵn sàng)")
         else:
-            C.err("crypto", "cryptography package is MISSING! Live video streaming will NOT work. Run: pip install -r requirements.txt")
+            C.err("crypto", "THIẾU thư viện cryptography! Không thể phát video. Chạy: pip install -r requirements.txt")
 
         time.sleep(0.5)
         self.menu()
@@ -2847,67 +2847,67 @@ class StreamMaximizerApp:
         self.session = Session.new()
 
     def _prompt_token(self) -> None:
-        self.console.info("paste your discord account token")
+        self.console.info("dán token tài khoản Discord của bạn")
         entered = input(f"  {self.console.GREY}token:{self.console.RESET} ").strip()
         if entered:
             self.state.token = entered
             self.state.save()
-            self.console.ok("token", "saved")
+            self.console.ok("token", "đã lưu")
 
     def _prompt_cookie(self) -> None:
-        self.console.info("paste your cf_clearance cookie header")
+        self.console.info("dán giá trị header cookie cf_clearance của bạn")
         entered = input(f"  {self.console.GREY}cookie:{self.console.RESET} ").strip()
         if entered:
             self.state.cookie = entered
             self.state.save()
-            self.console.ok("cookie", "saved")
+            self.console.ok("cookie", "đã lưu")
 
     def _refresh(self) -> None:
         C = self.console
-        C.info("paste updated token (or leave empty to keep current):")
+        C.info("dán token mới (hoặc để trống để giữ nguyên):")
         tok = input(f"  {C.GREY}token:{C.RESET} ").strip()
         if tok:
             self.state.token = tok
-            C.ok("token", "updated")
+            C.ok("token", "đã cập nhật")
 
-        C.info("paste fresh cf_clearance cookie (or leave empty to keep current):")
+        C.info("dán cookie cf_clearance mới (hoặc để trống để giữ nguyên):")
         ck = input(f"  {C.GREY}cookie:{C.RESET} ").strip()
         if ck:
             self.state.cookie = ck
-            C.ok("cookie", "updated")
+            C.ok("cookie", "đã cập nhật")
 
-        C.info("refreshing analytics token...")
+        C.info("đang làm mới analytics token...")
         try:
             self.state.fetched_at = 0
             ensure_token(self.state, self.session.super_props)
             self._new_session()
             self.state.save()
-            C.ok("auth", "refreshed successfully")
+            C.ok("xác thực", "làm mới thành công")
         except Exception as exc:
-            C.err("auth", str(exc))
+            C.err("xác thực", str(exc))
         time.sleep(1)
 
     def _prompt_viewer_token(self) -> None:
         C = self.console
         C.rule()
-        C.info(f"{C.CYAN}Automated Alt Viewer Configuration{C.RESET}")
-        C.info("Discord requires at least 1 viewer in the voice channel for hours to count.")
-        C.info("Provide an alt account token to automatically join the VC and send Opcode 20 STREAM_WATCH.")
+        C.info(f"{C.CYAN}Cấu Hình Acc Phụ Tự Động Xem Stream{C.RESET}")
+        C.info("Discord yêu cầu ít nhất 1 người xem trong kênh thoại để tính giờ stream.")
+        C.info("Nhập token acc phụ để tự động vào kênh thoại và gửi Opcode 20 STREAM_WATCH.")
         print()
         curr = (
             self.state.viewer_token[:10] + "..." + self.state.viewer_token[-4:]
             if len(self.state.viewer_token) > 15
-            else (self.state.viewer_token or "Not set")
+            else (self.state.viewer_token or "Chưa thiết lập")
         )
-        C.info(f"current alt token: {C.ORANGE}{curr}{C.RESET}")
+        C.info(f"token acc phụ hiện tại: {C.ORANGE}{curr}{C.RESET}")
         print()
-        entered = input(f"  {C.GREY}alt token (press enter to clear):{C.RESET} ").strip()
+        entered = input(f"  {C.GREY}token acc phụ (nhấn Enter để xóa):{C.RESET} ").strip()
         self.state.viewer_token = entered
         self.state.save()
         if entered:
-            C.ok("viewer", "alt viewer token saved")
+            C.ok("người xem", "đã lưu token acc phụ")
         else:
-            C.warn("viewer", "alt viewer token cleared (disabled)")
+            C.warn("người xem", "đã xóa token acc phụ (tắt)")
         time.sleep(1.2)
 
     def run_gateway_live_streamer(self) -> None:
@@ -2915,22 +2915,22 @@ class StreamMaximizerApp:
         C = self.console
         C.rule()
 
-        C.info(f"{C.CYAN}Streaming Badge Tiers:{C.RESET}")
+        C.info(f"{C.CYAN}Các Mốc Huy Hiệu Stream:{C.RESET}")
         for tier, name, req_hours in STREAM_TIERS:
             symbol = "●" if self.state.total_stream_hours_claimed >= req_hours else "○"
             color = C.GREEN if self.state.total_stream_hours_claimed >= req_hours else C.GREY
-            C.info(f"  {color}{symbol} Tier {tier:2d} · {C.ORANGE}{name:12s}{color} {req_hours:5,d}h{C.RESET}")
+            C.info(f"  {color}{symbol} Cấp {tier:2d} · {C.ORANGE}{name:12s}{color} {req_hours:5,d} giờ{C.RESET}")
         print()
 
-        C.info("this connects your account to discord gateway, joins a voice channel,")
-        C.info("and broadcasts an active Go Live stream to accumulate streaming hours.")
+        C.info("công cụ sẽ kết nối tài khoản với Discord Gateway, vào kênh thoại,")
+        C.info("và phát Go Live liên tục để tích lũy giờ stream.")
         print()
         if self.state.has_viewer_token:
-            C.ok("viewer", f"automated alt viewer is {C.GREEN}enabled{C.RESET} (will auto-watch via Opcode 20)")
+            C.ok("người xem", f"acc phụ tự xem đang {C.GREEN}BẬT{C.RESET} (tự động xem qua Opcode 20)")
         else:
-            C.warn("rule 1", f"An alt or friend {C.YELLOW}MUST sit in the voice channel{C.RESET} - solo streams with 0 viewers do NOT count!")
-            C.info("tip", f"{C.GREY}configure Option 3 in the main menu to automate the alt viewer{C.RESET}")
-        C.warn("rule 2", f"Discord Settings → Data & Privacy → {C.YELLOW}'Personalize my experience'{C.RESET} must be {C.GREEN}ON{C.RESET}!")
+            C.warn("lưu ý 1", f"Phải có acc phụ hoặc bạn bè {C.YELLOW}ngồi trong kênh thoại{C.RESET} - stream một mình (0 người xem) sẽ KHÔNG tính giờ!")
+            C.info("mẹo", f"{C.GREY}cấu hình Mục 3 ở menu chính để dùng acc phụ tự động xem{C.RESET}")
+        C.warn("lưu ý 2", f"Cài đặt Discord → Dữ liệu & Quyền riêng tư → {C.YELLOW}'Cá nhân hóa trải nghiệm'{C.RESET} phải đang {C.GREEN}BẬT{C.RESET}!")
         print()
 
         engine = GatewayStreamEngine(self.state, self.session, self.console)
@@ -2939,15 +2939,15 @@ class StreamMaximizerApp:
     def _reset_main_token(self) -> None:
         C = self.console
         C.rule()
-        C.info(f"{C.CYAN}Reset Main Account Token{C.RESET}")
+        C.info(f"{C.CYAN}Đặt Lại Token Tài Khoản Chính{C.RESET}")
         curr = (
             self.state.token[:10] + "..." + self.state.token[-4:]
             if len(self.state.token) > 15
-            else (self.state.token or "Not set")
+            else (self.state.token or "Chưa thiết lập")
         )
-        C.info(f"current main token: {C.ORANGE}{curr}{C.RESET}")
+        C.info(f"token chính hiện tại: {C.ORANGE}{curr}{C.RESET}")
         print()
-        entered = input(f"  {C.GREY}new main token (press enter to clear):{C.RESET} ").strip()
+        entered = input(f"  {C.GREY}token chính mới (nhấn Enter để xóa):{C.RESET} ").strip()
         if entered:
             self.state.token = entered
             self.state.fetched_at = 0
@@ -2956,34 +2956,34 @@ class StreamMaximizerApp:
                 ensure_token(self.state, self.session.super_props)
                 self._new_session()
                 self.state.save()
-                C.ok("token", "main account token updated and verified")
+                C.ok("token", "đã cập nhật và xác minh token chính")
             except Exception as exc:
-                C.warn("token", f"main token saved ({exc})")
+                C.warn("token", f"đã lưu token chính ({exc})")
         else:
             self.state.token = ""
             self.state.analytics_token = ""
             self.state.save()
-            C.warn("token", "main account token reset (cleared)")
+            C.warn("token", "đã xóa token tài khoản chính")
         time.sleep(1.2)
 
     def _reset_alt_token(self) -> None:
         C = self.console
         C.rule()
-        C.info(f"{C.CYAN}Reset Alt Account Token{C.RESET}")
+        C.info(f"{C.CYAN}Đặt Lại Token Acc Phụ{C.RESET}")
         curr = (
             self.state.viewer_token[:10] + "..." + self.state.viewer_token[-4:]
             if len(self.state.viewer_token) > 15
-            else (self.state.viewer_token or "Not set")
+            else (self.state.viewer_token or "Chưa thiết lập")
         )
-        C.info(f"current alt token: {C.ORANGE}{curr}{C.RESET}")
+        C.info(f"token acc phụ hiện tại: {C.ORANGE}{curr}{C.RESET}")
         print()
-        entered = input(f"  {C.GREY}new alt token (press enter to clear):{C.RESET} ").strip()
+        entered = input(f"  {C.GREY}token acc phụ mới (nhấn Enter để xóa):{C.RESET} ").strip()
         self.state.viewer_token = entered
         self.state.save()
         if entered:
-            C.ok("viewer", "alt account token updated")
+            C.ok("người xem", "đã cập nhật token acc phụ")
         else:
-            C.warn("viewer", "alt account token reset (cleared)")
+            C.warn("người xem", "đã xóa token acc phụ")
         time.sleep(1.2)
 
     def menu(self) -> None:
@@ -2991,16 +2991,16 @@ class StreamMaximizerApp:
         while True:
             C.clear()
             C.banner()
-            viewer_status = f"{C.GREEN}enabled{C.RESET}" if self.state.has_viewer_token else f"{C.GREY}none (optional){C.RESET}"
-            C.info(f"total stream hours: {C.ORANGE}{self.state.total_stream_hours_claimed:,.1f}h{C.WHITE} ({self.state.total_stream_sessions} sessions) · alt viewer: {viewer_status}")
+            viewer_status = f"{C.GREEN}đang bật{C.RESET}" if self.state.has_viewer_token else f"{C.GREY}chưa cài (tùy chọn){C.RESET}"
+            C.info(f"tổng giờ stream: {C.ORANGE}{self.state.total_stream_hours_claimed:,.1f} giờ{C.WHITE} ({self.state.total_stream_sessions} phiên) · acc phụ: {viewer_status}")
             C.rule()
-            C.info(f"{C.ORANGE}1{C.RESET} · {C.MAGENTA}Start Live Stream{C.RESET} (Gateway AFK Go Live Broadcast)")
-            C.info(f"{C.ORANGE}2{C.RESET} · Inspect Discord Profile & Badges")
-            C.info(f"{C.ORANGE}3{C.RESET} · {C.CYAN}Configure Alt Viewer Token{C.RESET} ({C.GREEN}Auto Opcode 20 STREAM_WATCH{C.RESET})")
-            C.info(f"{C.ORANGE}4{C.RESET} · Refresh Auth (Token & Cookie)")
-            C.info(f"{C.ORANGE}5{C.RESET} · Reset Main Account Token")
-            C.info(f"{C.ORANGE}6{C.RESET} · Reset Alt Account Token")
-            C.info(f"{C.ORANGE}7{C.RESET} · Exit")
+            C.info(f"{C.ORANGE}1{C.RESET} · {C.MAGENTA}Bắt Đầu Live Stream{C.RESET} (Treo Go Live Chạy Nền)")
+            C.info(f"{C.ORANGE}2{C.RESET} · Xem Hồ Sơ & Huy Hiệu Discord")
+            C.info(f"{C.ORANGE}3{C.RESET} · {C.CYAN}Cấu Hình Token Acc Phụ{C.RESET} ({C.GREEN}Tự Động Xem Opcode 20{C.RESET})")
+            C.info(f"{C.ORANGE}4{C.RESET} · Làm Mới Xác Thực (Token & Cookie)")
+            C.info(f"{C.ORANGE}5{C.RESET} · Đặt Lại Token Tài Khoản Chính")
+            C.info(f"{C.ORANGE}6{C.RESET} · Đặt Lại Token Acc Phụ")
+            C.info(f"{C.ORANGE}7{C.RESET} · Thoát")
             C.rule()
 
             choice = input(f"  {C.ORANGE}›{C.RESET} ").strip()
@@ -3020,7 +3020,7 @@ class StreamMaximizerApp:
             elif choice in ("7", "exit", "q"):
                 break
             else:
-                C.warn("input", "invalid option")
+                C.warn("nhập liệu", "lựa chọn không hợp lệ")
                 time.sleep(1)
 
 
@@ -3029,7 +3029,7 @@ def main() -> None:
         StreamMaximizerApp().start()
     except KeyboardInterrupt:
         print()
-        Console().warn("exit", "operation interrupted by user")
+        Console().warn("thoát", "đã dừng chương trình theo yêu cầu")
 
 
 if __name__ == "__main__":
